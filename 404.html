@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>benchmark-docs</title>
+<!--
+  GitHub Pages serves this page for any path of the site that has no file,
+  under the path asked for. For /benchmark-docs/<name>/<rest> it shows the
+  page /<repo>/<rest> of the benchmark's own site (benchmarks.js), so the
+  address stays under /benchmark-docs/:
+
+  - The page is fetched (same origin) and written into this document with a
+    <base> at its own address, so its styles, scripts and data load from the
+    benchmark's site as they would there.
+  - Links into the benchmark's site, including those its scripts add later,
+    are turned back into /benchmark-docs/<name>/... links.
+-->
+<script src="/benchmark-docs/benchmarks.js"></script>
+<style>body { font: 15px/1.5 system-ui, sans-serif; margin: 2em; }</style>
+</head>
+<body>
+<p id="msg">Loading…</p>
+<script>
+(function () {
+  "use strict";
+  var MOUNT = "/benchmark-docs/";
+  function fail(text) {
+    var msg = document.getElementById("msg");
+    msg.textContent = text + " ";
+    var a = document.createElement("a");
+    a.href = MOUNT;
+    a.textContent = "All benchmarks";
+    msg.appendChild(a);
+    document.title = "Not found — benchmark-docs";
+  }
+  var path = location.pathname;
+  if (path.indexOf(MOUNT) !== 0) return fail("Page not found.");
+  var rest = path.slice(MOUNT.length);
+  var slash = rest.indexOf("/");
+  var name = decodeURIComponent(slash < 0 ? rest : rest.slice(0, slash)).toLowerCase();
+  var bench = (window.BENCHMARKS || []).filter(function (b) { return b.name.toLowerCase() === name; })[0];
+  if (!bench) return fail("Page not found.");
+  if (slash < 0) {
+    // /benchmark-docs/<name>: the front page is /benchmark-docs/<name>/.
+    history.replaceState(null, "", path + "/" + location.search + location.hash);
+    slash = rest.length;
+    rest += "/";
+  }
+  var mount = location.origin + MOUNT + rest.slice(0, slash) + "/";
+  var site = location.origin + "/" + bench.repo + "/";
+  var page = site + rest.slice(slash + 1);
+
+  // A link into the benchmark's site, as the same page under /benchmark-docs/.
+  function remap(a) {
+    var h = a.href;
+    if (h && h.indexOf(site) === 0) a.href = mount + h.slice(site.length);
+  }
+  function remapAll(node) {
+    if (node.nodeType !== 1) return;
+    if (node.tagName === "A") remap(node);
+    var links = node.getElementsByTagName("a");
+    for (var i = 0; i < links.length; i++) remap(links[i]);
+  }
+
+  fetch(page).then(function (r) {
+    if (!r.ok) throw new Error(r.status);
+    return r.text();
+  }).then(function (html) {
+    var base = '<base href="' + page.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '">';
+    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + base; }) : base + html;
+    document.open();
+    document.write(html);
+    document.close();
+    // Writing the page dropped this page's listeners; set ours up again.
+    remapAll(document.documentElement);
+    new MutationObserver(function (records) {
+      records.forEach(function (rec) {
+        if (rec.type === "attributes") remap(rec.target);
+        else rec.addedNodes.forEach(remapAll);
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
+    // The page's own scripts may still be loading: they run after this, and
+    // the links they fill in are remapped by the observer.
+  }).catch(function () {
+    fail("No page " + rest + " in " + bench.title + ".");
+  });
+})();
+</script>
+</body>
+</html>
