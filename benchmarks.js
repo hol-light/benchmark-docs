@@ -13,5 +13,7 @@ window.BENCHMARKS = [
   { name: "horned_sphere", repo: "Horned_Sphere-doc", title: "Horned_Sphere",
     source: "https://github.com/hol-light-family/Horned_Sphere" },
   { name: "catalan-is-irrational", repo: "catalan-is-irrational-doc", title: "catalan-is-irrational",
-    source: "https://github.com/hol-light-family/catalan-is-irrational" }
+    source: "https://github.com/hol-light-family/catalan-is-irrational" },
+  { name: "s2n-bignum", repo: "s2n-bignum-doc", title: "s2n-bignum",
+    source: "https://github.com/awslabs/s2n-bignum" }
 ];
